@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block title %}Sign Up - AWS Cost Analysis{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-6 col-md-8">
+            <div class="card p-4">
+                <div class="card-body">
+                    <h2 class="text-center mb-4">
+                        <i class="bi bi-person-plus-fill"></i> Create Account
+                    </h2>
+                    <p class="text-center text-muted mb-4">
+                        Sign up to start analyzing your AWS costs
+                    </p>
+                    
+                    <form method="POST" action="{{ url_for('signup') }}" novalidate>
+                        {{ form.hidden_tag() }}
+                        
+                        <!-- Email Field -->
+                        <div class="mb-3">
+                            <label for="email" class="form-label">
+                                <i class="bi bi-envelope"></i> Email Address
+                            </label>
+                            {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else ""), 
+                               placeholder="your.email@example.com") }}
+                            {% if form.email.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.email.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Password Field -->
+                        <div class="mb-3">
+                            <label for="password" class="form-label">
+                                <i class="bi bi-lock"></i> Password
+                            </label>
+                            {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""), 
+                               placeholder="Enter a strong password") }}
+                            {% if form.password.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.password.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                            <small class="form-text text-muted">
+                                Must be at least 8 characters with uppercase, lowercase, number, and special character
+                            </small>
+                        </div>
+                        
+                        <!-- Confirm Password Field -->
+                        <div class="mb-3">
+                            <label for="confirm_password" class="form-label">
+                                <i class="bi bi-lock-fill"></i> Confirm Password
+                            </label>
+                            {{ form.confirm_password(class="form-control" + (" is-invalid" if form.confirm_password.errors else ""), 
+                               placeholder="Re-enter your password") }}
+                            {% if form.confirm_password.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.confirm_password.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- IAM Role ARN Field -->
+                        <div class="mb-3">
+                            <label for="iam_role_arn" class="form-label">
+                                <i class="bi bi-key"></i> AWS IAM Role ARN
+                            </label>
+                            {{ form.iam_role_arn(class="form-control" + (" is-invalid" if form.iam_role_arn.errors else ""), 
+                               placeholder="arn:aws:iam::123456789012:role/YourRoleName") }}
+                            {% if form.iam_role_arn.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.iam_role_arn.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                            <small class="form-text text-muted">
+                                <i class="bi bi-info-circle"></i> This role must have Cost Explorer read permissions
+                            </small>
+                        </div>
+                        
+                        <!-- IAM Role Setup Instructions -->
+                        <div class="alert alert-info">
+                            <h6 class="alert-heading">
+                                <i class="bi bi-lightbulb"></i> IAM Role Setup
+                            </h6>
+                            <small>
+                                Your IAM role should have:
+                                <ul class="mb-0 mt-2">
+                                    <li>Cost Explorer read permissions</li>
+                                    <li>Trust relationship allowing our service to assume it</li>
+                                    <li>CloudWatch read-only access (optional)</li>
+                                </ul>
+                            </small>
+                        </div>
+                        
+                        <!-- Submit Button -->
+                        <div class="d-grid gap-2 mb-3">
+                            {{ form.submit(class="btn btn-primary btn-lg") }}
+                        </div>
+                        
+                        <!-- Login Link -->
+                        <div class="text-center">
+                            <p class="mb-0">
+                                Already have an account? 
+                                <a href="{{ url_for('login') }}" class="text-decoration-none">
+                                    <i class="bi bi-box-arrow-in-right"></i> Login here
+                                </a>
+                            </p>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Security Features -->
+            <div class="card mt-4 p-3">
+                <div class="card-body">
+                    <h6 class="mb-3">
+                        <i class="bi bi-shield-check"></i> Security Features
+                    </h6>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <small class="text-muted">
+                                <i class="bi bi-check-circle text-success"></i> Password encryption
+                            </small>
+                        </div>
+                        <div class="col-6">
+                            <small class="text-muted">
+                                <i class="bi bi-check-circle text-success"></i> 2FA support
+                            </small>
+                        </div>
+                        <div class="col-6">
+                            <small class="text-muted">
+                                <i class="bi bi-check-circle text-success"></i> Rate limiting
+                            </small>
+                        </div>
+                        <div class="col-6">
+                            <small class="text-muted">
+                                <i class="bi bi-check-circle text-success"></i> Email notifications
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

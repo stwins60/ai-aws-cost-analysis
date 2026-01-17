@@ -1,0 +1,294 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - AWS Cost Analysis{% endblock %}
+
+{% block content %}
+<!-- Dashboard Header -->
+<div class="container py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="display-6 fw-bold mb-2">
+                        <i class="bi bi-speedometer2"></i> Dashboard
+                    </h1>
+                    <p class="text-muted mb-0">
+                        <i class="bi bi-person-circle"></i> {{ user.email }}
+                        {% if user.is_2fa_enabled %}
+                            <span class="badge badge-2fa ms-2">
+                                <i class="bi bi-shield-check"></i> 2FA Enabled
+                            </span>
+                        {% endif %}
+                    </p>
+                </div>
+                <div>
+                    <a href="{{ url_for('profile') }}" class="btn btn-outline-primary">
+                        <i class="bi bi-gear"></i> Settings
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Stats Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-label">
+                    <i class="bi bi-currency-dollar"></i> Total Monthly Cost
+                </div>
+                <div class="stat-value">
+                    ${{ "%.2f"|format(total_cost) }}
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-label">
+                    <i class="bi bi-hdd-stack"></i> Services Used
+                </div>
+                <div class="stat-value">
+                    {{ services|length }}
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-label">
+                    <i class="bi bi-calendar-check"></i> Last Updated
+                </div>
+                <div class="stat-value" style="font-size: 1.5rem;">
+                    {{ user.last_login.strftime('%b %d, %Y') if user.last_login else 'N/A' }}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- IAM Role Status -->
+    <div class="row mb-4">
+        <div class="col-12">
+            {% if user.iam_role_arn %}
+                <div class="alert alert-success">
+                    <div class="d-flex align-items-center">
+                        <i class="bi bi-check-circle-fill me-2" style="font-size: 1.5rem;"></i>
+                        <div>
+                            <strong>IAM Role Configured</strong><br>
+                            <small class="text-muted">{{ user.iam_role_arn }}</small>
+                        </div>
+                    </div>
+                </div>
+            {% else %}
+                <div class="alert alert-warning">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                            <strong>IAM Role Not Configured</strong><br>
+                            <small>Please configure your IAM Role ARN to start analyzing costs</small>
+                        </div>
+                        <a href="{{ url_for('profile') }}" class="btn btn-warning">
+                            Configure Now
+                        </a>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- AI-Powered Insights (if available) -->
+    {% if ai_recommendations or ai_analysis %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-primary">
+                <div class="card-header" style="background: linear-gradient(135deg, #FF6B6B 0%, #FFE66D 100%); color: #333;">
+                    <h5 class="mb-0">
+                        <i class="bi bi-stars"></i> AI-Powered Cost Insights
+                        <span class="badge bg-dark ms-2">Powered by Amazon Bedrock</span>
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if ai_recommendations %}
+                    <div class="mb-4">
+                        <h6 class="text-primary mb-3">
+                            <i class="bi bi-lightbulb"></i> Quick Optimization Recommendations
+                        </h6>
+                        <div class="list-group">
+                            {% for recommendation in ai_recommendations %}
+                            <div class="list-group-item list-group-item-action">
+                                <div class="d-flex w-100 align-items-center">
+                                    <i class="bi bi-check-circle text-success me-2"></i>
+                                    <span>{{ recommendation }}</span>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    {% if ai_analysis %}
+                    <div class="accordion" id="aiAnalysisAccordion">
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#detailedAnalysis">
+                                    <i class="bi bi-graph-up-arrow me-2"></i> View Detailed AI Analysis
+                                </button>
+                            </h2>
+                            <div id="detailedAnalysis" class="accordion-collapse collapse show" data-bs-parent="#aiAnalysisAccordion">
+                                <div class="accordion-body">
+                                    {% for section_title, section_content in ai_analysis.items() %}
+                                    <div class="mb-3">
+                                        <h6 class="text-primary">
+                                            <i class="bi bi-arrow-right-circle"></i> {{ section_title }}
+                                        </h6>
+                                        <div class="ms-3">
+                                            {{ section_content|replace('\n', '<br>')|safe }}
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% elif bedrock_error %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle"></i> 
+                <strong>AI Analysis Unavailable:</strong> {{ bedrock_error }}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- Cost Analysis Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+                    <h5 class="mb-0">
+                        <i class="bi bi-graph-up"></i> AWS Services Cost Breakdown
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if services %}
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 5%;">#</th>
+                                        <th style="width: 50%;">
+                                            <i class="bi bi-hdd-stack"></i> Service
+                                        </th>
+                                        <th style="width: 25%;" class="text-end">
+                                            <i class="bi bi-currency-dollar"></i> Cost
+                                        </th>
+                                        <th style="width: 20%;" class="text-end">
+                                            <i class="bi bi-percent"></i> Percentage
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for service in services %}
+                                        <tr class="service-row">
+                                            <td class="text-muted">{{ loop.index }}</td>
+                                            <td>
+                                                <strong>{{ service.service }}</strong>
+                                            </td>
+                                            <td class="text-end">
+                                                <span class="badge bg-primary">
+                                                    ${{ "%.2f"|format(service.cost) }}
+                                                </span>
+                                            </td>
+                                            <td class="text-end">
+                                                {% set percentage = (service.cost / total_cost * 100) if total_cost > 0 else 0 %}
+                                                <div class="progress" style="height: 20px;">
+                                                    <div class="progress-bar" 
+                                                         role="progressbar" 
+                                                         style="width: {{ percentage }}%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);"
+                                                         aria-valuenow="{{ percentage }}" 
+                                                         aria-valuemin="0" 
+                                                         aria-valuemax="100">
+                                                        {{ "%.1f"|format(percentage) }}%
+                                                    </div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                                <tfoot>
+                                    <tr style="background-color: #f8f9fa; font-weight: bold;">
+                                        <td colspan="2" class="text-end">
+                                            <i class="bi bi-calculator"></i> Total:
+                                        </td>
+                                        <td class="text-end">
+                                            <span class="badge" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); font-size: 1rem;">
+                                                ${{ "%.2f"|format(total_cost) }}
+                                            </span>
+                                        </td>
+                                        <td class="text-end">100%</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="bi bi-inbox" style="font-size: 4rem; color: #ccc;"></i>
+                            <h5 class="mt-3 text-muted">No Cost Data Available</h5>
+                            <p class="text-muted">
+                                {% if not user.iam_role_arn %}
+                                    Please configure your IAM Role ARN to view cost data.
+                                {% else %}
+                                    Unable to fetch cost data. Please check your IAM role permissions.
+                                {% endif %}
+                            </p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Quick Actions -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title mb-3">
+                        <i class="bi bi-lightning-charge"></i> Quick Actions
+                    </h5>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <a href="{{ url_for('profile') }}" class="btn btn-outline-primary w-100">
+                                <i class="bi bi-key"></i> Update IAM Role
+                            </a>
+                        </div>
+                        <div class="col-md-4">
+                            <a href="{{ url_for('profile') }}" class="btn btn-outline-success w-100">
+                                <i class="bi bi-shield-lock"></i> Security Settings
+                            </a>
+                        </div>
+                        <div class="col-md-4">
+                            <button class="btn btn-outline-info w-100" onclick="window.location.reload()">
+                                <i class="bi bi-arrow-clockwise"></i> Refresh Data
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Auto-refresh every 5 minutes
+    setTimeout(() => {
+        window.location.reload();
+    }, 300000);
+</script>
+{% endblock %}

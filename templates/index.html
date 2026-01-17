@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+
+{% block title %}AWS Cost Analysis - Home{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="hero-section">
+    <div class="container text-center">
+        <h1 class="display-3 fw-bold mb-4">
+            <i class="bi bi-cloud-arrow-down"></i> AWS Cost Analysis
+        </h1>
+        <p class="lead mb-5">
+            Analyze your AWS costs with AI-powered insights. Track spending across all services in real-time.
+        </p>
+        <div class="d-grid gap-3 d-md-flex justify-content-md-center">
+            <a href="{{ url_for('signup') }}" class="btn btn-light btn-lg px-5">
+                <i class="bi bi-person-plus"></i> Get Started
+            </a>
+            <a href="{{ url_for('login') }}" class="btn btn-outline-light btn-lg px-5">
+                <i class="bi bi-box-arrow-in-right"></i> Login
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Features Section -->
+<div class="container py-5">
+    <div class="row text-center mb-5">
+        <div class="col-12">
+            <h2 class="display-5 fw-bold mb-3">Why Choose Our Platform?</h2>
+            <p class="lead text-muted">Secure, powerful, and easy to use</p>
+        </div>
+    </div>
+    
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="card h-100 text-center p-4">
+                <div class="card-body">
+                    <i class="bi bi-shield-lock feature-icon"></i>
+                    <h3 class="h4 mb-3">Secure & Private</h3>
+                    <p class="text-muted">
+                        Your AWS credentials are never stored. We only assume your IAM role for analysis.
+                        All data is encrypted in transit and at rest.
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card h-100 text-center p-4">
+                <div class="card-body">
+                    <i class="bi bi-graph-up-arrow feature-icon"></i>
+                    <h3 class="h4 mb-3">Real-Time Analysis</h3>
+                    <p class="text-muted">
+                        Get instant insights into your AWS spending. Track costs by service, region, 
+                        and time period with detailed breakdowns.
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card h-100 text-center p-4">
+                <div class="card-body">
+                    <i class="bi bi-cpu feature-icon"></i>
+                    <h3 class="h4 mb-3">AI-Powered Insights</h3>
+                    <p class="text-muted">
+                        Leverage AI to identify cost optimization opportunities and get recommendations
+                        for reducing your AWS bill.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row g-4 mt-4">
+        <div class="col-md-4">
+            <div class="card h-100 text-center p-4">
+                <div class="card-body">
+                    <i class="bi bi-key feature-icon"></i>
+                    <h3 class="h4 mb-3">Two-Factor Authentication</h3>
+                    <p class="text-muted">
+                        Enhanced security with 2FA support. Protect your account with time-based
+                        one-time passwords (TOTP).
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card h-100 text-center p-4">
+                <div class="card-body">
+                    <i class="bi bi-bell feature-icon"></i>
+                    <h3 class="h4 mb-3">Email Notifications</h3>
+                    <p class="text-muted">
+                        Stay informed with email alerts for new logins, security events, and 
+                        important account activities.
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card h-100 text-center p-4">
+                <div class="card-body">
+                    <i class="bi bi-speedometer2 feature-icon"></i>
+                    <h3 class="h4 mb-3">Rate Limiting</h3>
+                    <p class="text-muted">
+                        Built-in protection against brute force attacks with intelligent rate
+                        limiting and security monitoring.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- How It Works Section -->
+<div class="container py-5">
+    <div class="row text-center mb-5">
+        <div class="col-12">
+            <h2 class="display-5 fw-bold mb-3">How It Works</h2>
+            <p class="lead text-muted">Get started in three simple steps</p>
+        </div>
+    </div>
+    
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="card h-100 p-4">
+                <div class="card-body text-center">
+                    <div class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center mb-3" 
+                         style="width: 60px; height: 60px; font-size: 1.5rem; font-weight: bold;">
+                        1
+                    </div>
+                    <h4 class="mb-3">Sign Up</h4>
+                    <p class="text-muted">
+                        Create your account with email and password. Set up two-factor authentication
+                        for enhanced security.
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card h-100 p-4">
+                <div class="card-body text-center">
+                    <div class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center mb-3" 
+                         style="width: 60px; height: 60px; font-size: 1.5rem; font-weight: bold;">
+                        2
+                    </div>
+                    <h4 class="mb-3">Configure IAM Role</h4>
+                    <p class="text-muted">
+                        Provide your AWS IAM Role ARN with read-only access to Cost Explorer.
+                        We validate the role before accepting it.
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card h-100 p-4">
+                <div class="card-body text-center">
+                    <div class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center mb-3" 
+                         style="width: 60px; height: 60px; font-size: 1.5rem; font-weight: bold;">
+                        3
+                    </div>
+                    <h4 class="mb-3">Analyze Costs</h4>
+                    <p class="text-muted">
+                        View your AWS costs by service, get AI-powered insights, and optimize
+                        your cloud spending.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- CTA Section -->
+<div class="container py-5">
+    <div class="card text-center p-5" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+        <div class="card-body">
+            <h2 class="display-5 fw-bold mb-4">Ready to Optimize Your AWS Costs?</h2>
+            <p class="lead mb-4">
+                Join thousands of users who are saving money on their AWS bills with our platform.
+            </p>
+            <a href="{{ url_for('signup') }}" class="btn btn-light btn-lg px-5">
+                <i class="bi bi-rocket-takeoff"></i> Start Free Today
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

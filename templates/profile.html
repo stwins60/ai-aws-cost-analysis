@@ -1,0 +1,566 @@
+{% extends "base.html" %}
+
+{% block title %}Profile - AWS Cost Analysis{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="display-6 fw-bold mb-4">
+                <i class="bi bi-person-circle"></i> Profile Settings
+            </h1>
+        </div>
+    </div>
+    
+    <div class="row g-4">
+        <!-- Account Information -->
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+                    <h5 class="mb-0">
+                        <i class="bi bi-person"></i> Account Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label text-muted">Email Address</label>
+                        <div class="input-group">
+                            <span class="input-group-text">
+                                <i class="bi bi-envelope"></i>
+                            </span>
+                            <input type="text" class="form-control" value="{{ user.email }}" readonly>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label text-muted">Account Created</label>
+                        <div class="input-group">
+                            <span class="input-group-text">
+                                <i class="bi bi-calendar-plus"></i>
+                            </span>
+                            <input type="text" class="form-control" 
+                                   value="{{ user.created_at.strftime('%B %d, %Y at %I:%M %p') }}" readonly>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label text-muted">Last Login</label>
+                        <div class="input-group">
+                            <span class="input-group-text">
+                                <i class="bi bi-clock-history"></i>
+                            </span>
+                            <input type="text" class="form-control" 
+                                   value="{{ user.last_login.strftime('%B %d, %Y at %I:%M %p') if user.last_login else 'Never' }}" readonly>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-0">
+                        <label class="form-label text-muted">Account Status</label>
+                        <div>
+                            {% if user.is_active %}
+                                <span class="badge bg-success">
+                                    <i class="bi bi-check-circle"></i> Active
+                                </span>
+                            {% else %}
+                                <span class="badge bg-danger">
+                                    <i class="bi bi-x-circle"></i> Inactive
+                                </span>
+                            {% endif %}
+                            
+                            {% if user.is_2fa_enabled %}
+                                <span class="badge badge-2fa">
+                                    <i class="bi bi-shield-check"></i> 2FA Enabled
+                                </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- IAM Role Configuration -->
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+                    <h5 class="mb-0">
+                        <i class="bi bi-key"></i> AWS IAM Role
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('profile') }}" novalidate>
+                        {{ iam_form.hidden_tag() }}
+                        
+                        <div class="mb-3">
+                            <label for="iam_role_arn" class="form-label">
+                                IAM Role ARN
+                                <button type="button" class="btn btn-sm btn-outline-info ms-2" 
+                                        data-bs-toggle="modal" data-bs-target="#iamGuideModal">
+                                    <i class="bi bi-question-circle"></i> Setup Guide
+                                </button>
+                            </label>
+                            {{ iam_form.iam_role_arn(class="form-control" + (" is-invalid" if iam_form.iam_role_arn.errors else ""), 
+                               placeholder="arn:aws:iam::123456789012:role/YourRoleName") }}
+                            {% if iam_form.iam_role_arn.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in iam_form.iam_role_arn.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                            <small class="form-text text-muted">
+                                <i class="bi bi-info-circle"></i> This role must have Cost Explorer read permissions
+                            </small>
+                        </div>
+                        
+                        <div class="alert alert-info">
+                            <small>
+                                <strong>Required Permissions:</strong>
+                                <ul class="mb-0 mt-2">
+                                    <li>ce:GetCostAndUsage</li>
+                                    <li>ce:GetCostForecast</li>
+                                    <li>Trust relationship to allow your AWS account</li>
+                                </ul>
+                            </small>
+                        </div>
+                        
+                        <div class="d-grid">
+                            {{ iam_form.submit(class="btn btn-primary") }}
+                        </div>
+                    </form>
+                    
+                    <!-- Quick Troubleshooting -->
+                    <div class="mt-3">
+                        <div class="accordion" id="troubleshootingAccordion">
+                            <div class="accordion-item">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button collapsed" type="button" 
+                                            data-bs-toggle="collapse" data-bs-target="#troubleshooting">
+                                        <i class="bi bi-tools me-2"></i> Troubleshooting
+                                    </button>
+                                </h2>
+                                <div id="troubleshooting" class="accordion-collapse collapse" 
+                                     data-bs-parent="#troubleshootingAccordion">
+                                    <div class="accordion-body">
+                                        <p class="mb-2"><strong>Getting "Access Denied" error?</strong></p>
+                                        <ol class="small mb-2">
+                                            <li>Verify the role exists in your AWS account</li>
+                                            <li>Check the trust policy allows your account</li>
+                                            <li>Ensure Cost Explorer permissions are attached</li>
+                                        </ol>
+                                        <div class="alert alert-warning alert-sm mb-0">
+                                            <small>
+                                                <i class="bi bi-exclamation-triangle"></i>
+                                                <strong>Cross-Account Role?</strong><br>
+                                                If the role is in a different AWS account, update its trust policy 
+                                                to include your account ID.
+                                            </small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Two-Factor Authentication -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header" style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%); color: white;">
+                    <h5 class="mb-0">
+                        <i class="bi bi-shield-lock"></i> Two-Factor Authentication (2FA)
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if user.is_2fa_enabled %}
+                        <!-- 2FA Enabled -->
+                        <div class="alert alert-success">
+                            <div class="d-flex align-items-center justify-content-between">
+                                <div>
+                                    <i class="bi bi-check-circle-fill me-2"></i>
+                                    <strong>Two-Factor Authentication is Enabled</strong><br>
+                                    <small>Your account is protected with an additional layer of security</small>
+                                </div>
+                                <form method="POST" action="{{ url_for('disable_2fa') }}" style="display: inline;">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-outline-danger" 
+                                            onclick="return confirm('Are you sure you want to disable 2FA? This will make your account less secure.')">
+                                        <i class="bi bi-shield-x"></i> Disable 2FA
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    {% else %}
+                        <!-- 2FA Not Enabled -->
+                        <div class="row">
+                            <div class="col-lg-6">
+                                <h6 class="mb-3">Enable Two-Factor Authentication</h6>
+                                <p class="text-muted">
+                                    Add an extra layer of security to your account by requiring a code from your 
+                                    authenticator app in addition to your password.
+                                </p>
+                                
+                                <div class="alert alert-warning">
+                                    <small>
+                                        <strong>Before you begin:</strong>
+                                        <ul class="mb-0 mt-2">
+                                            <li>Install an authenticator app (Google Authenticator, Authy, etc.)</li>
+                                            <li>Have your phone ready to scan the QR code</li>
+                                            <li>Save backup codes in a secure location</li>
+                                        </ul>
+                                    </small>
+                                </div>
+                                
+                                <form method="POST" action="{{ url_for('enable_2fa') }}" novalidate>
+                                    {{ enable_2fa_form.hidden_tag() }}
+                                    
+                                    <div class="mb-3">
+                                        <label for="token" class="form-label">
+                                            Enter the 6-digit code from your app
+                                        </label>
+                                        {{ enable_2fa_form.token(class="form-control" + (" is-invalid" if enable_2fa_form.token.errors else ""), 
+                                           placeholder="000000", maxlength="6") }}
+                                        {% if enable_2fa_form.token.errors %}
+                                            <div class="invalid-feedback">
+                                                {% for error in enable_2fa_form.token.errors %}
+                                                    {{ error }}
+                                                {% endfor %}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                    
+                                    <div class="d-grid">
+                                        {{ enable_2fa_form.submit(class="btn btn-success") }}
+                                    </div>
+                                </form>
+                            </div>
+                            
+                            <div class="col-lg-6">
+                                {% if qr_code_data %}
+                                    <h6 class="mb-3 text-center">Scan QR Code</h6>
+                                    <div class="text-center">
+                                        <img src="data:image/png;base64,{{ qr_code_data }}" 
+                                             alt="2FA QR Code" 
+                                             class="img-fluid border rounded p-3"
+                                             style="max-width: 300px;">
+                                    </div>
+                                    <p class="text-center text-muted mt-3">
+                                        <small>
+                                            <i class="bi bi-phone"></i> 
+                                            Scan this QR code with your authenticator app
+                                        </small>
+                                    </p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Security Information -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+                    <h5 class="mb-0">
+                        <i class="bi bi-info-circle"></i> Security Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="d-flex align-items-center">
+                                <i class="bi bi-check-circle text-success me-2" style="font-size: 1.5rem;"></i>
+                                <div>
+                                    <strong>Password Encryption</strong><br>
+                                    <small class="text-muted">Your password is encrypted using bcrypt</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="d-flex align-items-center">
+                                <i class="bi bi-check-circle text-success me-2" style="font-size: 1.5rem;"></i>
+                                <div>
+                                    <strong>Rate Limiting</strong><br>
+                                    <small class="text-muted">Protection against brute force attacks</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="d-flex align-items-center">
+                                <i class="bi bi-check-circle text-success me-2" style="font-size: 1.5rem;"></i>
+                                <div>
+                                    <strong>Email Notifications</strong><br>
+                                    <small class="text-muted">Alerts for new logins and security events</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="d-flex align-items-center">
+                                <i class="bi bi-check-circle text-success me-2" style="font-size: 1.5rem;"></i>
+                                <div>
+                                    <strong>Secure Sessions</strong><br>
+                                    <small class="text-muted">HTTPOnly and Secure cookies</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- IAM Setup Guide Modal -->
+<div class="modal fade" id="iamGuideModal" tabindex="-1" aria-labelledby="iamGuideModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+                <h5 class="modal-title" id="iamGuideModalLabel">
+                    <i class="bi bi-book"></i> IAM Role Setup Guide
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Quick Start -->
+                <div class="alert alert-info">
+                    <h6 class="alert-heading">
+                        <i class="bi bi-lightning"></i> Quick Start
+                    </h6>
+                    <p class="mb-0">Follow these steps to create and configure your IAM role for AWS Cost Analysis.</p>
+                </div>
+                
+                <!-- Step 1: Create Role -->
+                <div class="card mb-3">
+                    <div class="card-header bg-primary text-white">
+                        <strong>Step 1: Create IAM Role</strong>
+                    </div>
+                    <div class="card-body">
+                        <ol class="mb-2">
+                            <li>Go to <a href="https://console.aws.amazon.com/iam/" target="_blank">AWS IAM Console <i class="bi bi-box-arrow-up-right"></i></a></li>
+                            <li>Click <strong>Roles</strong> → <strong>Create role</strong></li>
+                            <li>Select <strong>AWS account</strong> as trusted entity</li>
+                            <li>Choose <strong>This account</strong> and enter your AWS account ID</li>
+                            <li>Click <strong>Next</strong></li>
+                        </ol>
+                        <div class="alert alert-warning alert-sm mb-0">
+                            <small>
+                                <i class="bi bi-info-circle"></i>
+                                <strong>Don't know your account ID?</strong> Run: <code>aws sts get-caller-identity</code>
+                            </small>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Step 2: Attach Permissions -->
+                <div class="card mb-3">
+                    <div class="card-header bg-success text-white">
+                        <strong>Step 2: Attach Cost Explorer Permissions</strong>
+                    </div>
+                    <div class="card-body">
+                        <p><strong>Option A: Use AWS Managed Policy (Easier)</strong></p>
+                        <ul class="mb-3">
+                            <li>Search for: <code>AWSCostExplorerReadOnlyAccess</code></li>
+                            <li>Check the box and click <strong>Next</strong></li>
+                        </ul>
+                        
+                        <p><strong>Option B: Create Custom Policy (Minimal Permissions)</strong></p>
+                        <ol>
+                            <li>Click <strong>Create policy</strong></li>
+                            <li>Choose <strong>JSON</strong> tab</li>
+                            <li>Paste this policy:</li>
+                        </ol>
+                        <pre class="bg-light p-3 rounded"><code>{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "ce:GetCostAndUsage",
+        "ce:GetCostForecast",
+        "ce:GetDimensionValues",
+        "ce:GetTags"
+      ],
+      "Resource": "*"
+    }
+  ]
+}</code></pre>
+                        <ol start="4">
+                            <li>Name it: <code>AWSCostAnalysisPolicy</code></li>
+                            <li>Click <strong>Create policy</strong></li>
+                            <li>Go back and attach this policy to your role</li>
+                        </ol>
+                    </div>
+                </div>
+                
+                <!-- Step 3: Configure Trust Policy -->
+                <div class="card mb-3">
+                    <div class="card-header bg-warning text-dark">
+                        <strong>Step 3: Configure Trust Relationship</strong>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-warning mb-3">
+                            <strong><i class="bi bi-exclamation-triangle"></i> Critical:</strong> The trust policy must allow <strong>this application's AWS account (269629789070)</strong> to assume your role. 
+                            This allows the application to securely access your cost data on your behalf.
+                        </div>
+                        
+                        <p><strong>Trust Policy (Copy this exactly):</strong></p>
+                        <pre class="bg-light p-3 rounded"><code>{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": "arn:aws:iam::269629789070:root"
+      },
+      "Action": "sts:AssumeRole"
+    }
+  ]
+}</code></pre>
+                        <div class="alert alert-success alert-sm mb-3">
+                            <small>
+                                <i class="bi bi-check-circle"></i>
+                                <strong>Use this exact trust policy!</strong><br>
+                                Account ID <code>269629789070</code> is the application's AWS account that will assume your role to fetch your cost data.
+                            </small>
+                        </div>
+                        
+                        <p class="small mb-2"><strong>What this means:</strong></p>
+                        <ul class="small mb-0">
+                            <li>You create the role in <strong>YOUR AWS account</strong> (where your cost data is)</li>
+                            <li>The trust policy allows <strong>our application (account 269629789070)</strong> to assume it</li>
+                            <li>The application uses temporary credentials to access only your cost data</li>
+                            <li>Your AWS credentials are never stored - only the role ARN</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <!-- Step 4: Name and Create -->
+                <div class="card mb-3">
+                    <div class="card-header bg-info text-white">
+                        <strong>Step 4: Name and Create Role</strong>
+                    </div>
+                    <div class="card-body">
+                        <ol>
+                            <li>Role name: <code>AWSCostAnalysisRole</code> (or your preferred name)</li>
+                            <li>Description: "Role for AWS Cost Analysis application"</li>
+                            <li>Click <strong>Create role</strong></li>
+                        </ol>
+                    </div>
+                </div>
+                
+                <!-- Step 5: Copy ARN -->
+                <div class="card mb-3">
+                    <div class="card-header bg-dark text-white">
+                        <strong>Step 5: Copy Role ARN</strong>
+                    </div>
+                    <div class="card-body">
+                        <ol>
+                            <li>Click on your newly created role</li>
+                            <li>Copy the <strong>Role ARN</strong> (looks like: <code>arn:aws:iam::123456789012:role/AWSCostAnalysisRole</code>)</li>
+                            <li>Paste it in the IAM Role ARN field above</li>
+                            <li>Click <strong>Update IAM Role</strong></li>
+                        </ol>
+                    </div>
+                </div>
+                
+                <!-- Troubleshooting -->
+                <div class="card border-danger">
+                    <div class="card-header bg-danger text-white">
+                        <strong><i class="bi bi-exclamation-triangle"></i> Common Issues</strong>
+                    </div>
+                    <div class="card-body">
+                        <h6>Access Denied Error</h6>
+                        <p class="small mb-2"><strong>Causes:</strong></p>
+                        <ul class="small mb-3">
+                            <li>Trust policy doesn't include your account ID</li>
+                            <li>Role is in a different AWS account (cross-account)</li>
+                            <li>Cost Explorer permissions not attached</li>
+                        </ul>
+                        
+                        <h6>Standard Setup</h6>
+                        <p class="small mb-2"><strong>Create the role in YOUR AWS account:</strong></p>
+                        <ul class="small mb-3">
+                            <li>The role lives in YOUR AWS account (where your cost data is)</li>
+                            <li>Trust policy allows application account <code>269629789070</code> to assume it</li>
+                            <li>Role ARN format: <code>arn:aws:iam::YOUR_ACCOUNT_ID:role/RoleName</code></li>
+                            <li>Application assumes your role to fetch your cost data securely</li>
+                        </ul>
+                        
+                        <h6>Trust Policy Incorrect</h6>
+                        <p class="small mb-2"><strong>Common mistake:</strong></p>
+                        <ul class="small mb-3">
+                            <li>❌ Using your own account ID in trust policy</li>
+                            <li>✅ Must use application account ID: <code>269629789070</code></li>
+                            <li>The application needs permission to assume your role</li>
+                        </ul>
+                        
+                        <h6>Role Not Found</h6>
+                        <ul class="small mb-0">
+                            <li>Verify the role exists in AWS IAM Console</li>
+                            <li>Check the ARN format is correct</li>
+                            <li>Ensure you're using the right AWS account</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <!-- CLI Commands -->
+                <div class="card mt-3 border-secondary">
+                    <div class="card-header bg-secondary text-white">
+                        <strong><i class="bi bi-terminal"></i> AWS CLI Commands (Optional)</strong>
+                    </div>
+                    <div class="card-body">
+                        <p class="small mb-2">Create role using AWS CLI in YOUR AWS account:</p>
+                        <pre class="bg-light p-2 rounded small"><code># Create trust policy file (allows application account 269629789070 to assume the role)
+cat > trust-policy.json << 'EOF'
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Principal": {"AWS": "arn:aws:iam::269629789070:root"},
+    "Action": "sts:AssumeRole"
+  }]
+}
+EOF
+
+# Create role
+aws iam create-role \
+  --role-name AWSCostAnalysisRole \
+  --assume-role-policy-document file://trust-policy.json
+
+# Attach policy
+aws iam attach-role-policy \
+  --role-name AWSCostAnalysisRole \
+  --policy-arn arn:aws:iam::aws:policy/AWSCostExplorerReadOnlyAccess
+
+# Get role ARN
+aws iam get-role \
+  --role-name AWSCostAnalysisRole \
+  --query 'Role.Arn' \
+  --output text</code></pre>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create.html" 
+                   target="_blank" class="btn btn-primary">
+                    <i class="bi bi-book"></i> AWS Documentation
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.alert-sm {
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+}
+</style>
+{% endblock %}
